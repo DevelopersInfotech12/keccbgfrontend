@@ -44,7 +44,18 @@ const uploadImage = async (file) => {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,
   });
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
+  // A 401 here means the stored session is dead (stale/rotated JWT_SECRET,
+  // expired token, or admin record gone). Mirror request() exactly: clear
+  // the token and bounce to the login screen instead of stranding the
+  // admin on this form with a stale session.
+  if (res.status === 401) {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("biocbg_admin_token");
+      window.location.href = "/admin/login";
+    }
+    throw new Error(data.message || "Session expired — please sign in again.");
+  }
   if (!res.ok) throw new Error(data.message || "Upload failed");
   return data;
 };
