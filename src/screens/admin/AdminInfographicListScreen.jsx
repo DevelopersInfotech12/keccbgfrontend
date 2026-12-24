@@ -53,7 +53,7 @@ export default function AdminInfographicListScreen() {
   return (
     <>
       <style>{`
-        .info-row { display:grid; grid-template-columns:64px 1fr auto auto auto; align-items:center; gap:14px; padding:13px 18px; border-bottom:1px solid #F0F4F2; transition:background 0.15s; }
+        .info-row { display:grid; grid-template-columns:64px 1fr 56px auto auto auto; align-items:center; gap:14px; padding:13px 18px; border-bottom:1px solid #F0F4F2; transition:background 0.15s; }
         .info-row:hover { background:#FAFBFA; }
         .act-btn { display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:500; cursor:pointer; font-family:${C.sans}; border:1.5px solid; transition:all 0.15s; background:none; white-space:nowrap; }
         .search-input { padding:9px 14px 9px 40px; border:1.5px solid ${C.border}; border-radius:8px; font-family:${C.sans}; font-size:13px; outline:none; width:240px; transition:border-color 0.18s; }
@@ -108,6 +108,7 @@ export default function AdminInfographicListScreen() {
         <div className="info-row" style={{ background: "#FAFBFA", borderBottom: "2px solid #E6ECE8" }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>Img</div>
           <div style={{ fontSize: 12, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>Title</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>Order</div>
           <div className="hide-mobile" style={{ fontSize: 12, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>Category</div>
           <div className="hide-mobile" style={{ fontSize: 12, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>Status</div>
           <div style={{ fontSize: 12, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>Actions</div>
@@ -122,8 +123,10 @@ export default function AdminInfographicListScreen() {
             <div style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>Try a different search or filter, or create one.</div>
           </div>
         ) : (
-          items.map((item) => {
+          items.map((item, i) => {
             const isPublished = item.status === "published";
+            // Position in the (newest-first) list, continuing across pages.
+            const pos = (page - 1) * 15 + i + 1;
             return (
               <div key={item._id} className="info-row">
                 <div style={{ width: 46, height: 46, borderRadius: 8, overflow: "hidden", background: "#F0F4F2", flexShrink: 0 }}>
@@ -133,6 +136,7 @@ export default function AdminInfographicListScreen() {
                   <div style={{ fontWeight: 600, fontSize: 13.5, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.title}</div>
                   <div style={{ fontSize: 11.5, color: C.muted, marginTop: 3 }}>{item.date}</div>
                 </div>
+                <div className="hide-mobile" style={{ fontSize: 13, fontWeight: 600, color: C.body, textAlign: "center" }}>{pos}</div>
                 <div className="hide-mobile">
                   <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 9px", borderRadius: 999, background: "#EAF6EF", color: "#1A6A42" }}>{item.category}</span>
                 </div>

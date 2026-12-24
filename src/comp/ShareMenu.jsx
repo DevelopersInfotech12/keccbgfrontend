@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, Link2, Mail, Share2, X } from "lucide-react";
 
-import { getInfographicShareText, getInfographicUrl } from "@/lib/infographicsData";
-
 const TEAL = "#02303D";
 const ORANGE = "#FF7D44";
 
@@ -68,19 +66,23 @@ function SharePreviewCard({ item, url, variant = "compact" }) {
       role="img"
       aria-label={`Preview: ${item.title}`}
     >
-      <img
-        src={item.img}
-        alt=""
-        className={`w-full object-cover ${isCompact ? "h-40" : "aspect-[2.05/1]"}`}
-        loading={isCompact ? undefined : "eager"}
-        onError={(e) => { e.currentTarget.style.display = "none"; }}
-      />
+      {item.img && (
+        <img
+          src={item.img}
+          alt=""
+          className={`w-full object-cover ${isCompact ? "h-40" : "aspect-[2.05/1]"}`}
+          loading={isCompact ? undefined : "eager"}
+          onError={(e) => { e.currentTarget.style.display = "none"; }}
+        />
+      )}
       <div className={`bg-white ${isCompact ? "p-3" : "px-4 py-3"}`}>
         <p className="truncate text-[11px] uppercase tracking-wide text-ink-300">{domain}</p>
         <p className={`mt-0.5 font-display font-semibold leading-snug text-ink-900 ${isCompact ? "line-clamp-2 text-[14.5px]" : "line-clamp-3 text-[13.5px]"}`}>
           {item.title}
         </p>
-        <p className="mt-0.5 truncate text-[12px] text-ink-300">{item.category} · {item.date}</p>
+        {item.subtitle && (
+          <p className="mt-0.5 truncate text-[12px] text-ink-300">{item.subtitle}</p>
+        )}
       </div>
     </div>
   );
@@ -109,11 +111,10 @@ const TARGET_LABELS = {
   native: "System share",
 };
 
-export default function ShareMenu({ item, onClose }) {
+export default function ShareMenu({ item, url: urlProp, text: textProp, onClose }) {
   const [copied, setCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [canNative, setCanNative] = useState(false);
-  /* Which target's compose box is currently previewed (null = none). */
   const [previewTarget, setPreviewTarget] = useState(null);
 
   useEffect(() => {
@@ -121,7 +122,6 @@ export default function ShareMenu({ item, onClose }) {
     setCanNative(typeof navigator !== "undefined" && typeof navigator.share === "function");
   }, []);
 
-  /* Esc to close + lock body scroll while open. */
   useEffect(() => {
     if (!item) return undefined;
     const onKey = (e) => e.key === "Escape" && onClose();
@@ -141,8 +141,8 @@ export default function ShareMenu({ item, onClose }) {
 
   if (!item || !mounted) return null;
 
-  const url = getInfographicUrl(item.slug, window.location.origin);
-  const text = getInfographicShareText(item);
+  const url = urlProp || item.url || window.location.href;
+  const text = textProp || item.text || item.title || "";
   const eu = encodeURIComponent(url);
   const et = encodeURIComponent(text);
 
@@ -156,11 +156,11 @@ export default function ShareMenu({ item, onClose }) {
   /* Rich clipboard (HTML preview card) for desktop / Safari; plain text elsewhere. */
   const richPreview = `
     <div style="max-width:380px;font-family:Helvetica,Arial,sans-serif;text-align:left;">
-      <img src="${item.img}" style="width:100%;border-radius:8px;object-fit:cover;" alt="" />
+      ${item.img ? `<img src="${item.img}" style="width:100%;border-radius:8px;object-fit:cover;" alt="" />` : ""}
       <div style="padding:10px 4px 0;">
         <div style="font-size:10px;letter-spacing:0.05em;text-transform:uppercase;color:#78909C;">${url.replace(/^https?:\/\//, "").split("/")[0]}</div>
         <div style="font-size:15px;font-weight:600;color:#111;margin-top:2px;">${item.title}</div>
-        <div style="font-size:12px;color:#78909C;margin-top:2px;">${item.category} · ${item.date}</div>
+        ${item.subtitle ? `<div style="font-size:12px;color:#78909C;margin-top:2px;">${item.subtitle}</div>` : ""}
       </div>
     </div>`;
 
@@ -205,7 +205,7 @@ export default function ShareMenu({ item, onClose }) {
         {/* Live preview of what the chosen target's compose box will hold */}
         <div className="border-b border-ink-900/8 bg-mist-50 p-4 pt-5">
           <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-ink-300">
-            {preview ? `You’re sharing to ${TARGET_LABELS[previewTarget]}` : "Share preview"}
+            {preview ? `You&rsquo;re sharing to ${TARGET_LABELS[previewTarget]}` : "Share preview"}
           </p>
           <SharePreviewCard item={item} url={url} variant={preview ? "social" : "compact"} />
           {preview && preview.text ? (
@@ -214,7 +214,9 @@ export default function ShareMenu({ item, onClose }) {
         </div>
 
         <div className="p-5">
-          <p className="font-display text-[16px] font-semibold text-ink-900">Share this infographic</p>
+          <p className="font-display text-[16px] font-semibold text-ink-900">
+            {item.shareLabel || `Share this ${item.type || "content"}`}
+          </p>
 
           <div className="mt-4 grid grid-cols-5 gap-2">
             {targets.map((t) => (
@@ -256,7 +258,7 @@ export default function ShareMenu({ item, onClose }) {
               readOnly
               value={url}
               onFocus={(e) => e.target.select()}
-              aria-label="Infographic link"
+              aria-label="Share link"
               className="min-w-0 flex-1 bg-transparent text-[12.5px] text-ink-800 outline-none"
             />
             <button
@@ -278,7 +280,7 @@ export default function ShareMenu({ item, onClose }) {
               className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border border-ink-900/12 py-2.5 text-[13px] font-semibold text-ink-800 hover:border-leaf-500"
             >
               <Share2 className="h-4 w-4" aria-hidden="true" />
-              More options…
+              More options&hellip;
             </button>
           )}
         </div>
