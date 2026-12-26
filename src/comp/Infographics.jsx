@@ -172,10 +172,10 @@ export default function Infographics() {
     return ["All", ...(fromData.length ? fromData : FALLBACK_CATEGORIES)];
   }, [items]);
 
-  const filtered = useMemo(
-    () => (activeCategory === "All" ? items : items.filter((i) => i.category === activeCategory)),
-    [activeCategory, items]
-  );
+  const filtered = useMemo(() => {
+    const base = activeCategory === "All" ? items : items.filter((i) => i.category === activeCategory);
+    return [...base].sort((a, b) => (a.order || 0) - (b.order || 0) || (b.createdAt || "").localeCompare(a.createdAt || ""));
+  }, [activeCategory, items]);
 
   return (
     <section className="relative overflow-hidden bg-mist-50 py-16 md:py-20">
